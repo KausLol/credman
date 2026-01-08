@@ -1,86 +1,173 @@
 import sys
 import getpass
 
-from core.vault import init_vault, load_vault, save_vault, add_service
 from core.password_gen import generate_password
+from core.vault import (
+    init_vault,
+    open_vault,
+    add_credential,
+    list_creds,
+    get_password,
+    is_open,
+    close_vault
+)
 
 
 def main():
-    if len(sys.argv) < 2:
-        print("Usage: python project.py <command>")
-        sys.exit(1)
+    if len(sys.argv) > 1:
+        command(sys.argv[1:])
+    else:
+        repl()
 
-    command = sys.argv[1]
 
-    if command == "init":
-        init()
+def repl():
+    print("CredMan Interactive Shell")
 
-    elif command == "add":
-        add()
+    while True:
+        try:
+            line = input("\ncredman> ").strip()
+            parts = line.split()
 
-    elif command == "list":
+            if not command(parts):
+                break
+
+        except KeyboardInterrupt:
+            print("\nUse 'exit' to quit")
+
+
+def command(parts) -> bool:
+    if not parts:
+        return True
+    
+    cmd = parts[0]
+
+    if cmd == "init":
+        if len(parts) != 2:
+            print("Usage: init <vault_name>")
+            return True
+        
+        init(parts[1])
+    
+    elif cmd == "open":
+        if len(parts) != 2:
+            print("Usage: open <vault_name>")
+            return True
+        
+        open(parts[1])
+
+    elif cmd == "add":
+        if len(parts) != 4:
+            print("Usage: add <service> <username> generated|custom")
+            return True
+        
+        add(parts[1], parts[2], parts[3])
+
+    elif cmd == "list":
         list()
 
-    elif command == "generate":
-        generate()
+    elif cmd == "show":
+        if len(parts) != 3:
+            print("Usage: show <service> <username>")
+            return True
+        
+        show(parts[1], parts[2])
+
+    elif cmd == "exit":
+        return exit()
+
+    elif cmd == "help":
+        help()
 
     else:
-        print("Invalid command")
-        sys.exit(1)
+        print("Invalid command. Type 'help'")
+
+    return True
 
 
-def init():
-    password = getpass.getpass("Create master password: ")
-    password_check = getpass.getpass("Re-type master password: ")
+def init(name):
+    password = getpass.getpass("Create vault password: ")
+    password_check = getpass.getpass("Re-type password: ")
 
     if password != password_check:
         print("Passwords do not match")
-        sys.exit(1)
+        return True
 
-    init_vault(password)
-    print("Vault created successfully")
+    try:
+        init_vault(name, password)
+        print(f"Vault '{name}' created successfully")
+
+    except FileExistsError:
+        print("Vault already exists")
 
 
-def add():
-    if len(sys.argv) < 3:
-        print("Usage: python project.py add <service>")
-        sys.exit(1)
+def open(name):
+    password = getpass.getpass("Vault password: ")
+
+    try:
+        open_vault(name, password)
+        print(f"Vault '{name}' opened")
+    except Exception:
+        print("Failed to open vault")
+
+
+def add(service, username, mode):
+    if mode == "custom":
+        password = getpass.getpass("Enter custom password: ")
+        password_check = getpass.getpass("Re-type password: ")
+
+        if password != password_check:
+            print("Passwords do not match")
+            return True
         
-    service = sys.argv[2]
-    password = getpass.getpass("Master password: ")
+        try:
+            add_credential(service, username, mode, password)
+            print("Credential added")
 
-    vault = load_vault(password)
-    add_service(vault, service)
-    save_vault(vault, password)
-
-    print(f"Service '{service}' added successfully")
+        except Exception as e:
+            print(e)
 
 
 def list():
-    password = getpass.getpass("Master password: ")
+    try:
+        creds = list_creds()
+        for service, user in creds:
+            print(f"{service} ({user})")
 
-    vault = load_vault(password)
-
-    for service in vault["services"]:
-        print(service)
+    except Exception as e:
+        print(e)
 
 
-def generate():
-    if len(sys.argv) < 3:
-        print("Usage: python project.py generate <service>")
-        sys.exit(1)
+def show(service, username):
+    master = getpass.getpass("Master password: ")
 
-    service = sys.argv[2]
-    password = getpass.getpass("Master password: ")
+    try:
+        pwd = get_password(service, username, master)
 
-    vault = load_vault(password)
+        print(f"Password: {pwd}")
 
-    if service not in vault["services"]:
-        print("Service not found")
-        sys.exit(1)
-        
-    pwd = generate_password(password, service)
-    print(f"Password for '{service}': {pwd}")
+    except Exception as e:
+        print(e)
+
+
+def exit():
+    if is_open():
+        pwd = getpass.getpass("Vault password to save: ")
+        close_vault(pwd)
+
+    print("Goodbye.")
+    return False
+
+
+def help():
+    print("""
+Available Commands:
+init <vault>
+open <vault>
+add <service> <username> generated|custom
+list
+show <service> <username>
+exit
+""")
 
 
 if __name__ == "__main__":
