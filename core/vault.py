@@ -1,5 +1,5 @@
 import os
-from crypto import encrypt, decrypt
+from core.crypto import encrypt, decrypt
 
 VAULT_FILE = "vault.enc"
 
