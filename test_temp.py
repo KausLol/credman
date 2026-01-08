@@ -1,7 +1,12 @@
-from crypto import encrypt, decrypt
+from vault import init_vault, load_vault, add_service, save_vault
 
-data = {"services": ["github"]}
-enc = encrypt(data, "mypassword")
+init_vault("password123")
 
-print(enc)
-print(decrypt(enc, "mypassword"))
+vault = load_vault("password123")
+print(vault)
+
+add_service(vault, "github")
+save_vault(vault, "password123")
+
+vault2 = load_vault("password")
+print(vault2)
