@@ -1,4 +1,3 @@
 venv
-vault.enc
-venv
+vaults
 __pycache__
