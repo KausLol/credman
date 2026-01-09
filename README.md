@@ -1,5 +1,5 @@
 # credman - Secure Credentials Manager
-#### Video Demo: <URL HERE>
+#### Video Demo: <https://youtu.be/w-btcqu1w8k>
 
 ## Introduction
 

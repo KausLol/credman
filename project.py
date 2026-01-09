@@ -34,9 +34,9 @@ def repl():
         try:
             vault_name = get_active_vault()
             if vault_name != None:
-                line = input(f"{Fore.CYAN}credman {Fore.MAGENTA}({vault_name}){Fore.CYAN}> {Style.RESET_ALL}").strip()
+                line = input(f"\n{Fore.CYAN}credman {Fore.MAGENTA}({vault_name}){Fore.CYAN}> {Style.RESET_ALL}").strip()
             else:
-                line = input(f"{Fore.CYAN}credman> {Style.RESET_ALL}").strip()
+                line = input(f"\n{Fore.CYAN}credman> {Style.RESET_ALL}").strip()
             parts = line.split()
 
             if not command(parts):
