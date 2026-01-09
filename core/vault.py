@@ -13,6 +13,10 @@ def _vault_path(name: str) -> str:
     return os.path.join(VAULT_DIR, f"{name}.enc")
 
 
+def get_active_vault() -> str:
+    return ACTIVE_VAULT_NAME
+
+
 def init_vault(name: str, password: str) -> None:
     os.makedirs(VAULT_DIR, exist_ok = True)
 
@@ -110,6 +114,20 @@ def list_creds():
     ]
 
 
+def list_vaults() -> list[str]:
+    if not os.path.exists(VAULT_DIR):
+        return []
+
+    vaults = []
+
+    for filename in os.listdir(VAULT_DIR):
+        if filename.endswith(".enc"):
+            vault_name = filename[:-4]  # remove ".enc"
+            vaults.append(vault_name)
+
+    return vaults
+
+
 def get_password(service, username, master_password) -> str:
     if not is_open():
         raise RuntimeError("No vault is open")
@@ -123,7 +141,3 @@ def get_password(service, username, master_password) -> str:
         return generate_password(master_password, service, username)
     
     return cred["password"]
-
-
-
-
