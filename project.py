@@ -108,7 +108,7 @@ def _print_banner() -> None:
         print(f"  {color}{line}{Style.RESET_ALL}")
     print(f"  {Fore.LIGHTBLACK_EX}{'-' * width}{Style.RESET_ALL}")
     print(
-        f"  {Fore.GREEN}credman{Style.RESET_ALL} {Fore.YELLOW}v3.0.0{Style.RESET_ALL} "
+        f"  {Fore.GREEN}credman{Style.RESET_ALL} {Fore.YELLOW}v2.0.0{Style.RESET_ALL} "
         f"{Fore.LIGHTBLACK_EX}| Local CLI Password Manager | Type 'help' for commands{Style.RESET_ALL}\n"
     )
 
