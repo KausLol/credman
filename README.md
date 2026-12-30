@@ -1,113 +1,112 @@
-# credman - Secure Credentials Manager
-#### Video Demo: <https://youtu.be/w-btcqu1w8k>
+# credman
 
-## Introduction
+![credman logo](logo.png)
 
-credman is a command-line password manager built with Python that helps you securely store and manage your passwords across different services. Instead of remembering dozens of passwords or writing them down insecurely, credman encrypts all your credentials in password-protected vaults. It supports both custom passwords and deterministically generated passwords, giving you flexibility in how you manage your credentials.
+A local CLI password manager written in Python, originally built by me as a final project for Harvard University's CS50P course. Credentials are stored in encrypted vault files on your machine, with support for both custom passwords and deterministic passwords derived from your master password.
 
-## Why credman?
+#### Video Demo (v2.0.0): <https://youtu.be/w-btcqu1w8k>
 
-I built credman because I was tired of browser-based password managers that sync to the cloud and worry about data breaches. With credman, your passwords stay on your machine, encrypted with industry-standard cryptography. The deterministic password generation feature is particularly interesting, as it generates the same password every time for a given service using your master password, so you don't even need to store the actual password in some cases.
+## Changelog (v3.0.0)
 
-## Features
+#### Added
+- Windows `PATH` launcher (`credman.cmd`) and `pyproject.toml` console script (`credman`).
+- Per-user default vault directory (`%LOCALAPPDATA%\credman\vaults` / `~/.local/share/credman/vaults`) with `CREDMAN_VAULT_DIR` override.
+- `delete <vault>` command requiring exact phrase confirmation and password check.
+- `save` and `close` commands, plus `--reveal` flag for `show`.
 
-- **Secure Encryption**: Uses PBKDF2-HMAC-SHA256 with 480,000 iterations (OWASP 2023 standard) and Fernet symmetric encryption
-- **Multiple Vaults**: Create separate vaults for different contexts (work, personal, etc.)
-- **Two Password Modes**: 
-  - Generated passwords: Deterministic, strong passwords created from your master password
-  - Custom passwords: Store your own passwords securely
-- **Password Validation**: Enforces strong master passwords with minimum requirements
-- **Colorful Interface**: Pleasant terminal UI with cyan accents and color-coded messages
-- **Interactive Shell**: REPL mode for convenient credential management
-- **Secure File Permissions**: Vault files automatically set to 600 (owner read/write only)
+#### Changed
+- Updated startup CLI banner with magenta-to-cyan palette, divider, and subtitle; added repo logo (`logo.png`).
+- `show` now copies passwords to the clipboard (20s auto-clear) instead of printing to terminal by default.
+- Replaced `random.Random` password generation with `Argon2id`, length-prefixed inputs, per-credential salts, and an `HMAC-SHA256` stream.
 
-## Project Structure
+#### Security
+- Removed plaintext master password storage from active vault state and zeroed key buffers on close.
+- Enforced strict vault name validation and realpath checks against path traversal and symlink abuse.
+- Implemented atomic vault writes (`NamedTemporaryFile` + `fsync` + `os.replace`) and unsaved-vault switch protection.
+- Added exclusive file locks and revision/hash checks to prevent concurrent overwrites.
+- Added rate-limited cooldowns on repeated failed unlock, verification, and deletion attempts.
+- Enforced password strength rules for both master and custom credential passwords.
+- Applied owner-only NTFS DACLs on Windows (`SetNamedSecurityInfoW`) alongside `0600`/`0700` on POSIX.
+- Added strict schema validation on decrypted vault payloads.
 
-```
-PasswordManager/
-├── project.py              # Main application and CLI interface
-├── requirements.txt        # Python dependencies
-├── test_project.py         # Unit tests
-├── README.md              # This file
-├── core/                  # Core functionality modules
-│   ├── __init__.py
-│   ├── crypto.py          # Encryption/decryption functions
-│   ├── password_gen.py    # Password generation algorithm
-│   └── vault.py           # Vault management and credential storage
-└── vaults/                # Encrypted vault files (.enc)
-```
+## Installation
 
-### File Descriptions
+### 1. Clone and install dependencies
 
-**project.py** - This is the heart of the application. It contains all the command-line interface logic, including the REPL (Read-Eval-Print Loop) for interactive use and command parsing for direct execution. The file handles user input, calls appropriate functions from the core modules, and manages the colorful output using colorama. I made the decision to keep all UI logic here rather than spreading it across modules to make the interface consistent and easier to modify.
-
-**core/crypto.py** - Handles all cryptographic operations. Initially, I was using simple SHA-256 hashing for key derivation, but after researching password security best practices, I switched to PBKDF2 with 480,000 iterations. This module also manages salt generation and prepends it to encrypted data. The encrypt/decrypt functions work with JSON serialization to store vault data structures.
-
-**core/password_gen.py** - Implements deterministic password generation. This was one of the trickier design choices. I wanted passwords that were reproducible (same inputs = same password) but also cryptographically strong. The solution uses the master password + service + username as a seed for Python's random module, ensuring determinism while still generating passwords with all character types (uppercase, lowercase, digits, symbols). Early versions just truncated SHA-256 hashes, which only gave hexadecimal characters, which was way too weak.
-
-**core/vault.py** - Manages vault operations and credential storage. This module maintains global state for the currently open vault, which some might argue isn't ideal for a larger application, but for a CLI tool, it keeps the code simple and straightforward. It includes functions for creating vaults, opening them, adding credentials, and retrieving passwords. I added input validation here to prevent empty service names or usernames, which was a bug I discovered during testing.
-
-**requirements.txt** - Lists all Python package dependencies. The main ones are cryptography (for Fernet encryption and PBKDF2), colorama (for terminal colors), and art (for the ASCII banner). I kept dependencies minimal to avoid bloat.
-
-## Design Decisions
-
-**Password Storage**: One major decision was whether to store generated passwords or regenerate them each time. I chose regeneration because it means the vault file is smaller and there's less sensitive data at rest. The trade-off is that you need your master password to get your service passwords, but that's true either way.
-
-**REPL vs Command-Only**: Initially, the tool only worked in REPL mode OR command mode, not both. I changed it so command-line arguments execute first, then drop you into REPL. This gives the best of both worlds, quick one-off commands when needed, but the convenience of staying in the shell for multiple operations.
-
-**Password Validation**: I debated how strict to make password requirements. I settled on minimum 8 characters with at least one letter and one digit. Not the strictest possible, but enough to prevent truly weak passwords while not being annoying.
-
-**File Permissions**: Setting vault files to mode 600 (owner-only read/write) was a late addition but important for security. Even though the files are encrypted, there's no reason other users should be able to read them.
-
-**Color Scheme**: The multi-color UI was a deliberate choice to make the terminal experience more pleasant.
-
-## Usage
-
-### Interactive Mode (REPL)
-
-Simply run the program without arguments:
 ```bash
-python project.py
+git clone <repo-url>
+cd credman
+python -m venv venv
+# Activate the virtual environment, then:
+pip install -r requirements.txt
 ```
 
-This opens the interactive shell where you can execute commands.
+### 2. Run `credman` from any terminal (Windows)
 
-### Command-Line Mode
+**Option A - Add the repository folder to `PATH` (recommended):**
 
-Execute commands directly and then enter REPL:
+1. Copy the full path to your `credman` folder (for example, `C:\Tools\credman`).
+2. Open **Edit the system environment variables** -> **Environment Variables** -> **User variables** -> `Path` -> **Edit** -> **New**, and paste the folder path.
+3. Open a new terminal anywhere and run `credman`. (`credman.cmd` automatically uses the local `venv` if present, or your system Python.)
+
+
+**Option B - Install as a CLI package with `pip`:**
+
 ```bash
-python project.py vaults              # List all vaults
-python project.py init myvault        # Create a new vault
-python project.py open myvault        # Open a vault
-python project.py show github user    # Show a password
+pip install -e .
 ```
 
-### Available Commands
-
-- `init <vault>` - Create a new vault with a master password
-- `open <vault>` - Open an existing vault
-- `add <service> <username> generated|custom` - Add a new credential
-- `vaults` - List all available vaults
-- `list` - Show all credentials in the open vault
-- `show <service> <username>` - Display password for a service
-- `help` - Show command help
-- `exit` - Close vault and exit
+If installed inside a virtual environment, add `<repo>\venv\Scripts` to `PATH` (or install globally / via `pipx install .`) so `credman` is available from any folder.
 
 
-## Security Considerations
+## CLI Usage
 
-- Master passwords are never stored, only used for encryption/decryption
-- Vault files use PBKDF2 key derivation with 480,000 iterations
-- All vault files have restricted permissions (600)
-- Passwords are validated for minimum strength requirements
-- Incorrect password attempts are limited during exit to prevent data loss
+Start the interactive CLI shell:
 
-## Future Enhancements
+```bash
+credman
+```
 
-Some features I'd like to add in the future:
-- Ability to delete or update credentials
-- Additional features like storing and encrypting files, notes, API Keys
-- Export/import vault data (encrypted)
-- Password strength indicator for custom passwords
-- Auto-copy passwords to clipboard
-- Vault backup and restore
+Or pass a command directly from the terminal before entering the shell:
+
+```bash
+credman vaults
+credman init personal
+credman open personal
+```
+
+(You can also run `python project.py` directly from the repo folder.)
+
+### Commands
+
+| Command | Description |
+| --- | --- |
+| `init <vault>` | Create a new vault (master password: 12+ chars with upper, lower, digit, symbol) |
+| `open <vault>` | Open an existing vault |
+| `add <service> <username> generated\|custom` | Add a credential (quote values containing spaces; custom passwords require 8+ chars) |
+| `vaults` | List available vaults |
+| `list` | List credentials in the open vault |
+| `show <service> <username> [--reveal]` | Copy password to clipboard (clears after 20s), or print with `--reveal` |
+| `save` | Save changes to the open vault |
+| `close` | Save and close the open vault |
+| `delete <vault>` | Permanently delete a vault after confirmation and password check |
+| `help` | Show available commands |
+| `exit` | Save/close the open vault and quit |
+
+## Security Notes
+
+- **Encryption**: Vaults use Argon2id (`64 MiB`, 3 iterations, 4 lanes) and AES-256-GCM with versioned, authenticated headers. Legacy v1 Fernet vaults are upgraded on save.
+- **Generated passwords**: Derived using Argon2id and HMAC-SHA256 with a per-credential random salt stored in the vault.
+- **Storage & Locking**: Saves are written atomically via temp files and `os.replace`, with exclusive file locks and revision checks to prevent concurrent overwrites.
+- **File Permissions**: Owner-only permissions (`0600`/`0700` on POSIX; owner-only DACLs on Windows).
+- **Brute-force protection**: Repeated failed unlock/delete password attempts trigger a temporary cooldown.
+
+## Tests
+
+```bash
+pytest
+```
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
