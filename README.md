@@ -15,7 +15,7 @@ A local CLI password manager written in Python, originally built by me as a fina
 - `save` and `close` commands, plus `--reveal` flag for `show`.
 
 #### Changed
-- Updated startup CLI banner with magenta-to-cyan palette, divider, and subtitle; added repo logo (`logo.png`).
+- Updated the CLI banner and repository logo (`logo.png`) with a cream-to-clay gradient and amber highlights.
 - `show` now copies passwords to the clipboard (20s auto-clear) instead of printing to terminal by default.
 - Replaced `random.Random` password generation with `Argon2id`, length-prefixed inputs, per-credential salts, and an `HMAC-SHA256` stream.
 

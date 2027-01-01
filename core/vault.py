@@ -9,7 +9,9 @@ import re
 import stat
 import tempfile
 import time
-from colorama import Fore, Style
+from colorama import Style
+
+from core import theme
 from core.crypto import (
     FORMAT_VERSION,
     MAX_VAULT_BYTES,
@@ -880,7 +882,7 @@ def list_creds() -> list[tuple[str, str]]:
 
 def list_vaults() -> list[str]:
     if not os.path.exists(VAULT_DIR) or os.path.islink(VAULT_DIR):
-        print(f"\n{Fore.YELLOW}No vaults found.{Style.RESET_ALL}\n")
+        print(f"\n{theme.AMBER}No vaults found.{Style.RESET_ALL}\n")
         return []
 
     vaults: list[str] = []
@@ -897,14 +899,14 @@ def list_vaults() -> list[str]:
             vaults.append(vault_name)
 
     if vaults:
-        print(f"\n{Fore.GREEN}Available vaults:{Style.RESET_ALL}")
+        print(f"\n{theme.SAGE}Available vaults:{Style.RESET_ALL}")
         for vault_name in vaults:
             print(
-                f"  {Fore.MAGENTA}●{Style.RESET_ALL} {Fore.CYAN}{vault_name}{Style.RESET_ALL}"
+                f"  {theme.CLAY}●{Style.RESET_ALL} {theme.AMBER}{vault_name}{Style.RESET_ALL}"
             )
         print()
     else:
-        print(f"\n{Fore.YELLOW}No vaults found.{Style.RESET_ALL}\n")
+        print(f"\n{theme.AMBER}No vaults found.{Style.RESET_ALL}\n")
 
     return vaults
 
