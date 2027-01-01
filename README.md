@@ -4,6 +4,7 @@
 
 A local CLI password manager written in Python, originally built by me as a final project for Harvard University's CS50P course. Credentials are stored in encrypted vault files on your machine, with support for both custom passwords and deterministic passwords derived from your master password.
 
+#### For project details and installation instructions, visit the [credman page](https://credman.kauslol.workers.dev).
 #### Video Demo (v1.0.0): <https://youtu.be/w-btcqu1w8k>
 
 ## Changelog (v2.0.0)
